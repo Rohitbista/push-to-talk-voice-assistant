@@ -7,16 +7,25 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from ptt_voice_assistant.services.speech_to_text import transcribe_audio
 from ptt_voice_assistant.services.llm_intelligence import generate_response
-from ptt_voice_assistant.services.text_to_speech import text_to_speech
+from ptt_voice_assistant.services.text_to_speech import text_to_speech, strip_markdown
 
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5500"],  # dev server port,http://localhost:5500
+    allow_origins=["http://localhost:5500", "http://localhost:5501"],  # dev server port,http://localhost:5500
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ---------------------------------------------------------
+# Conversation history
+# ---------------------------------------------------------
+# Kept in memory for as long as this server process is running.
+conversation_history = []
+
+# Number of messages sent to the LLM on each request.
+MAX_HISTORY_MESSAGES = 10
 
 MIME_TO_EXT = {
     "audio/webm": "webm",
@@ -49,23 +58,34 @@ async def chat(
         # 2. Speech → Text
         # -------------------------
 
-        user_text = transcribe_audio(audio_data, safe_filename)
+        user_text = await transcribe_audio(audio_data, safe_filename)
+
+        conversation_history.append({
+            "role": "user",
+            "content": user_text,
+        })
+
+        latest_messages = conversation_history[-MAX_HISTORY_MESSAGES:]
 
         # -------------------------
         # 3. Text → LLM → Text
         # -------------------------
 
-        assistant_text = generate_response(
-            user_text
+        assistant_text = await generate_response(
+            latest_messages#user_text
         )
+
+        conversation_history.append({
+            "role": "assistant",
+            "content": assistant_text,
+        })
 
         # -------------------------
         # 4. Text → Speech
         # -------------------------
-
-        response_audio = text_to_speech(
-            assistant_text
-        )
+        spoken_text = strip_markdown(assistant_text)
+        response_audio = text_to_speech(spoken_text)
+        #response_audio = await text_to_speech_bytes(assistant_text)
 
         # -------------------------
         # 5. Audio → Base64
@@ -90,8 +110,8 @@ async def chat(
             "audio_base64": audio_base64,
         }
     except Exception as e:
-        print(f"Something went wrong: {e}")
-        return {"success": False, "message": "Something went wrong", "response_time_ms": response_time_ms}
+        response_time_ms = round((time.monotonic() - start) * 1000, 2)
+        return {"success": False, "message": "Something went wrong", "response_time_ms": response_time_ms, "error": str(e)}
 
 @app.get("/")
 def root():
