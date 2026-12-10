@@ -36,7 +36,10 @@ from piper import PiperVoice
 
 
 #voice = PiperVoice.load("voices/en_US-amy-medium.onnx")
-voice = PiperVoice.load("voices/en_US-lessac-high.onnx")
+#voice = PiperVoice.load("voices/en_US-lessac-high.onnx")     # Good, sounds natural, but takes little time
+voice = PiperVoice.load("voices/en_US-lessac-medium.onnx")    # The best, it is fast and natural
+#voice = PiperVoice.load("voices/en_GB-cori-medium.onnx")
+#voice = PiperVoice.load("voices/en_GB-cori-high.onnx")
 
 
 def text_to_speech(text: str) -> bytes:

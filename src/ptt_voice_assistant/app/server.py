@@ -13,10 +13,19 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5500"],  # dev server port,http://localhost:5500
+    allow_origins=["http://localhost:5500", "http://localhost:5501"],  # dev server port,http://localhost:5500
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ---------------------------------------------------------
+# Conversation history
+# ---------------------------------------------------------
+# Kept in memory for as long as this server process is running.
+conversation_history = []
+
+# Number of messages sent to the LLM on each request.
+MAX_HISTORY_MESSAGES = 10
 
 MIME_TO_EXT = {
     "audio/webm": "webm",
@@ -51,13 +60,25 @@ async def chat(
 
         user_text = await transcribe_audio(audio_data, safe_filename)
 
+        conversation_history.append({
+            "role": "user",
+            "content": user_text,
+        })
+
+        latest_messages = conversation_history[-MAX_HISTORY_MESSAGES:]
+
         # -------------------------
         # 3. Text → LLM → Text
         # -------------------------
 
         assistant_text = await generate_response(
-            user_text
+            latest_messages#user_text
         )
+
+        conversation_history.append({
+            "role": "assistant",
+            "content": assistant_text,
+        })
 
         # -------------------------
         # 4. Text → Speech
