@@ -6,7 +6,7 @@ import base64
 from fastapi.middleware.cors import CORSMiddleware
 
 from ptt_voice_assistant.services.speech_to_text import transcribe_audio
-from ptt_voice_assistant.services.llm_intelligence import generate_response
+from ptt_voice_assistant.services.llm_intelligence import generate_response, generate_response_local_llm
 from ptt_voice_assistant.services.text_to_speech import text_to_speech, strip_markdown
 
 app = FastAPI()
@@ -71,7 +71,7 @@ async def chat(
         # 3. Text → LLM → Text
         # -------------------------
 
-        assistant_text = await generate_response(
+        assistant_text = await generate_response_local_llm(
             latest_messages#user_text
         )
 

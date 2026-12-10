@@ -17,6 +17,7 @@ voices/
 # Ignore Piper model files
 *.onnx
 *.onnx.json
+commands.txt
 
 # ==========================================
 # Environments & Packages
